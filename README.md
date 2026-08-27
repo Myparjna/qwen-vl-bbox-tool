@@ -5,7 +5,7 @@
 ## 功能特性
 
 - 拖拽/点击/粘贴上传图片
-- 调用 Qwen3.5-Flash / Qwen3.6-plus 自动检测目标
+- 调用 Qwen3.8-Flash 自动检测目标（可选 qwen3.7-flash / qwen3.7-plus）
 - BBox 坐标实时可视化绘制
 - 检测结果列表 + 悬停高亮
 - 预览/下载标注图片
@@ -30,7 +30,7 @@ https://github.com/Myparjna/qwen-vl-bbox-tool
 
 - **前端**: HTML/CSS/JavaScript (单文件)
 - **后端**: Cloudflare Pages Functions
-- **AI模型**: 阿里云百炼 Qwen VL (qwen3.7-flash / qwen3.7-plus)
+- **AI模型**: 阿里云百炼 Qwen VL，默认 `qwen3.8-flash`，可选 `qwen3.7-flash` / `qwen3.7-plus`
 
 ## 本地开发
 

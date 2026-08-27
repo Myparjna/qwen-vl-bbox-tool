@@ -35,7 +35,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   position: relative; min-height: 300px;
 }
 .canvas-wrapper canvas { max-width: 100%; max-height: 100%; }
-.canvas-placeholder { color: #999; font-size: 14px; }
+.canvas-placeholder {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: #999; font-size: 14px; pointer-events: none;
+}
 
 .loading-overlay {
   position: absolute; inset: 0; background: rgba(255,255,255,0.85);
@@ -103,16 +107,20 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
 
 <div class="header">
   <h1>Qwen BBox 标注工具</h1>
-  <span class="badge">qwen3.7-flash</span>
-  <span style="margin-left:auto; font-size:11px; color:#999;">made by @以明 20260807</span>
-  <a href="https://github.com/Myparjna/qwen-vl-bbox-tool" target="_blank" rel="noopener noreferrer" title="GitHub 源码仓库" aria-label="GitHub 源码仓库" style="display:flex; align-items:center; color:#555; text-decoration:none; transition:opacity .2s;">
+  <span class="badge">qwen3.8-flash</span>
+  <span style="margin-left:auto; font-size:11px; color:#999;">made by @以明 20260827</span>
+  <a href="https://github.com/Myparjna/qwen-vl-bbox-tool" target="_blank" rel="noopener noreferrer" title="GitHub 源码仓库" aria-label="GitHub 源码仓库" style="display:flex; align-items:center; color:#555; text-decoration:none; transition:opacity .2s; margin-left:8px;">
     <img src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/brand-github.svg" alt="GitHub" width="22" height="22" style="display:block;">
+  </a>
+  <a href="https://github.com/QwenLM/Qwen-MM-Plugins" target="_blank" rel="noopener noreferrer" title="接入千问定位（Qwen-MM-Plugins）" aria-label="接入千问定位" style="display:flex; align-items:center; gap:4px; margin-left:8px; padding:4px 10px; border:1px solid #e0e0e0; border-radius:6px; color:#555; font-size:12px; text-decoration:none; transition:all .2s;">
+    <img src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/crosshair.svg" alt="" width="16" height="16" style="display:block;">
+    <span>接入千问定位</span>
   </a>
 </div>
 
 <div class="main">
   <div class="left-sidebar">
-    <div class="card" id="historyCard" style="display:none;">
+    <div class="card" id="historyCard">
       <h3>最近记录</h3>
       <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
@@ -140,18 +148,19 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
       <h3>检测配置</h3>
       <div class="form-group">
         <label>检测目标</label>
-        <input type="text" id="targetInput" placeholder="人、车">
+        <input type="text" id="targetInput" placeholder="如：人、车、眼睛">
       </div>
       <div class="form-group">
         <label>模型</label>
         <select id="modelSelect">
-          <option value="qwen3.7-flash" selected>qwen3.7-flash</option>
+          <option value="qwen3.8-flash" selected>qwen3.8-flash</option>
+          <option value="qwen3.7-flash">qwen3.7-flash</option>
           <option value="qwen3.7-plus">qwen3.7-plus</option>
         </select>
       </div>
       <button class="btn btn-primary" id="detectBtn" disabled>开始检测</button>
       <button class="btn btn-secondary" id="reuploadBtn" style="margin-top:8px; display:none;">重新上传</button>
-      <button class="btn btn-secondary" id="manualBtn" style="margin-top:8px;">手动输入坐标</button>
+      <button class="btn btn-secondary" id="manualBtn" style="margin-top:8px;">去官网免费用</button>
     </div>
 
     <div class="card" style="flex:1; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
@@ -184,11 +193,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   </div>
 </div>
 
-<!-- 手动输入坐标弹窗 -->
+<!-- 去官网免费用弹窗 -->
 <div id="manualModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; z-index:200;">
   <div style="background:#fff; padding:28px; border-radius:12px; min-width:420px; max-width:560px; max-height:90vh; overflow-y:auto;">
-    <h2 style="margin-bottom:12px; font-size:17px;">手动输入坐标</h2>
-    <p style="font-size:13px; color:#666; margin-bottom:10px;">复制下方提示词，到 Qwen 官网上传图片并粘贴，然后把返回的 bbox 结果粘贴回来。</p>
+    <h2 style="margin-bottom:12px; font-size:17px;">去官网免费用</h2>
+    <p style="font-size:13px; color:#666; margin-bottom:10px;">把提示词复制到 Qwen 官网，上传图片后粘贴进去，然后把官网返回的 bbox 结果粘贴回下面。</p>
     <div style="background:#f5f5f5; border:1px solid #e0e0e0; border-radius:6px; padding:10px; font-size:12px; color:#333; position:relative; margin-bottom:10px;">
       <div id="manualPromptText" style="white-space:pre-wrap; word-break:break-all;"></div>
       <button id="copyPromptBtn" style="position:absolute; top:6px; right:6px; padding:4px 10px; background:#1976d2; color:#fff; border:none; border-radius:4px; font-size:11px; cursor:pointer;">复制</button>
@@ -209,6 +218,28 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
 
 <script>
 const COLORS = ['#FF0000','#22AA22','#0066FF','#FF6600','#CC00CC','#0099AA','#FF3399','#FFCC00','#44BB44','#6633FF','#FF6666','#0099FF'];
+
+// 同一 label 永远映射到同一颜色（避免两个"眼睛"被画成红绿不同色）；
+// 哈希撞色时往后顺延，保证不同 label 不会共享颜色。
+const __labelColorMap = {};
+function colorFor(label) {
+  const key = String(label == null ? '' : label);
+  if (__labelColorMap[key]) return __labelColorMap[key];
+  let h = 5381;
+  for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) | 0;
+  const used = new Set(Object.values(__labelColorMap));
+  let idx = Math.abs(h) % COLORS.length;
+  for (let k = 0; k < COLORS.length; k++) {
+    const c = COLORS[(idx + k) % COLORS.length];
+    if (!used.has(c)) { __labelColorMap[key] = c; return c; }
+  }
+  __labelColorMap[key] = COLORS[idx];
+  return __labelColorMap[key];
+}
+
+function resetLabelColors() {
+  for (const k of Object.keys(__labelColorMap)) delete __labelColorMap[k];
+}
 
 const $ = id => document.getElementById(id);
 const canvas = $('mainCanvas');
@@ -233,6 +264,7 @@ const modelBadge = document.querySelector('.badge');
 
 // 模型信息映射
 const MODEL_INFO = {
+  'qwen3.8-flash': 'qwen3.8-flash',
   'qwen3.7-flash': 'qwen3.7-flash',
   'qwen3.7-plus': 'qwen3.7-plus'
 };
@@ -332,12 +364,13 @@ function renderHistory() {
   const historyCard = $('historyCard');
   const historyList = $('historyList');
 
+  historyCard.style.display = '';
+
   if (history.length === 0) {
-    historyCard.style.display = 'none';
+    historyList.innerHTML = '<div class="empty-state" style="font-size:12px; padding:8px 0;">暂无历史记录</div>';
     return;
   }
 
-  historyCard.style.display = '';
   historyList.innerHTML = history.map((record, i) => `
     <div style="position:relative; cursor:pointer; overflow:hidden; border-radius:4px; border:1px solid #e0e0e0;" data-idx="${i}">
       <img src="${record.thumbnail}" style="width:100%; height:80px; object-fit:cover;">
@@ -360,6 +393,7 @@ function loadFromHistory(record) {
   img.onload = () => {
     originalImage = img;
     currentBboxes = record.bboxes || [];
+    resetLabelColors();
     placeholder.style.display = 'none';
     uploadZone.classList.add('hidden');
     reuploadBtn.style.display = '';
@@ -417,6 +451,7 @@ function loadImage(file) {
     img.onload = () => {
       originalImage = img;
       currentBboxes = [];
+      resetLabelColors();
       placeholder.style.display = 'none';
       uploadZone.classList.add('hidden');
       reuploadBtn.style.display = '';
@@ -447,7 +482,7 @@ function renderCanvas(highlightIdx) {
   ctx.drawImage(originalImage, 0, 0, dw, dh);
 
   currentBboxes.forEach((box, i) => {
-    const color = COLORS[i % COLORS.length];
+    const color = colorFor(box.label || 'unknown');
     const x = box.bbox_2d[0] * ratio;
     const y = box.bbox_2d[1] * ratio;
     const w = (box.bbox_2d[2] - box.bbox_2d[0]) * ratio;
@@ -480,7 +515,8 @@ async function detect() {
     return;
   }
 
-  const target = targetInput.value.trim() || '人、车';
+  const target = targetInput.value.trim();
+  if (!target) { showToast('请先输入检测目标'); targetInput.focus(); return; }
 
   // 压缩图片
   loadingOverlay.classList.add('show');
@@ -534,6 +570,7 @@ async function detect() {
       resultsList.innerHTML = `<div class="empty-state">${data.error}</div>`;
     } else {
       currentBboxes = data.bboxes || [];
+      resetLabelColors();
       renderResultList(elapsed);
       renderCanvas();
       exportBtn.disabled = currentBboxes.length === 0;
@@ -546,7 +583,7 @@ async function detect() {
       const tCtx2 = tempCanvas.getContext('2d');
       tCtx2.drawImage(originalImage, 0, 0);
       currentBboxes.forEach((box, i) => {
-        const color = COLORS[i % COLORS.length];
+        const color = colorFor(box.label || 'unknown');
         const [x1, y1, x2, y2] = box.bbox_2d;
         tCtx2.fillStyle = color + '44';
         tCtx2.fillRect(x1, y1, x2 - x1, y2 - y1);
@@ -581,7 +618,7 @@ function renderResultList(elapsed) {
     return;
   }
   resultsList.innerHTML = currentBboxes.map((box, i) => {
-    const color = COLORS[i % COLORS.length];
+    const color = colorFor(box.label || 'unknown');
     const b = box.bbox_2d;
     return `<div class="result-item" data-idx="${i}">
       <div class="color-dot" style="background:${color}"></div>
@@ -615,7 +652,7 @@ function exportImage() {
   eCtx.drawImage(originalImage, 0, 0);
 
   currentBboxes.forEach((box, i) => {
-    const color = COLORS[i % COLORS.length];
+    const color = colorFor(box.label || 'unknown');
     const [x1, y1, x2, y2] = box.bbox_2d;
     eCtx.fillStyle = color + '44';
     eCtx.fillRect(x1, y1, x2 - x1, y2 - y1);
@@ -640,8 +677,8 @@ function exportImage() {
     String(now.getHours()).padStart(2, '0') +
     String(now.getMinutes()).padStart(2, '0') +
     String(now.getSeconds()).padStart(2, '0');
-  const target = targetInput.value.trim() || '人、车';
-  link.download = `qwen3.7识别${target}效果${timestamp}.png`;
+  const target = targetInput.value.trim();
+  link.download = `qwen3.8识别${target}效果${timestamp}.png`;
   link.href = expCanvas.toDataURL('image/png');
   link.click();
 }
@@ -662,7 +699,7 @@ function previewResult() {
   eCtx.drawImage(originalImage, 0, 0);
 
   currentBboxes.forEach((box, i) => {
-    const color = COLORS[i % COLORS.length];
+    const color = colorFor(box.label || 'unknown');
     const [x1, y1, x2, y2] = box.bbox_2d;
     eCtx.fillStyle = color + '44';
     eCtx.fillRect(x1, y1, x2 - x1, y2 - y1);
@@ -686,7 +723,7 @@ exportBtn.addEventListener('click', exportImage);
 reuploadBtn.addEventListener('click', () => { fileInput.value = ''; fileInput.click(); });
 window.addEventListener('resize', () => renderCanvas());
 
-// 手动输入坐标
+// 去官网免费用
 const manualModal = $('manualModal');
 const manualPromptText = $('manualPromptText');
 const manualBboxInput = $('manualBboxInput');
@@ -703,7 +740,7 @@ const MANUAL_PROMPT_TEMPLATE = `请检测图中所有"{target}"目标，必须�
 仅返回JSON数组，不要返回其他内容。`;
 
 function updateManualPrompt() {
-  const target = targetInput.value.trim() || '人、车';
+  const target = targetInput.value.trim();
   manualPromptText.textContent = MANUAL_PROMPT_TEMPLATE.replace('{target}', target);
 }
 
@@ -784,6 +821,7 @@ manualConfirmBtn.addEventListener('click', () => {
   }
 
   currentBboxes = bboxes;
+  resetLabelColors();
   manualModal.style.display = 'none';
   renderResultList();
   renderCanvas();
@@ -797,7 +835,7 @@ manualConfirmBtn.addEventListener('click', () => {
   const tCtx = tempCanvas.getContext('2d');
   tCtx.drawImage(originalImage, 0, 0);
   currentBboxes.forEach((box, i) => {
-    const color = COLORS[i % COLORS.length];
+    const color = colorFor(box.label || 'unknown');
     const [bx1, by1, bx2, by2] = box.bbox_2d;
     tCtx.fillStyle = color + '44';
     tCtx.fillRect(bx1, by1, bx2 - bx1, by2 - by1);
@@ -812,7 +850,7 @@ manualConfirmBtn.addEventListener('click', () => {
     tCtx.fillStyle = '#fff';
     tCtx.fillText(label, bx1 + 6, by1 - 8);
   });
-  const target = targetInput.value.trim() || '人、车';
+  const target = targetInput.value.trim();
   saveHistory(tempCanvas.toDataURL('image/jpeg', 0.7), target, currentBboxes);
 });
 </script>
