@@ -213,6 +213,53 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+.card-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.label-row label {
+  margin-bottom: 0;
+}
+.target-count-hint {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+.eye-btn:hover {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+  color: var(--text);
+}
+.eye-btn[aria-pressed="true"] {
+  color: var(--text-muted);
+}
+.eye-btn[hidden] {
+  display: none;
 }
 #resultCount {
   font-weight: 500;
@@ -331,6 +378,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   transition: background-color 140ms var(--ease-out);
 }
 .result-item:hover, .result-item:focus-visible { background: var(--surface-subtle); }
+.result-item.is-hidden { opacity: 0.5; }
+.result-item.is-hidden .label { text-decoration: line-through; }
 .result-item .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .result-item .label { flex: 1; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result-item .coords { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 12px; flex-shrink: 0; }
@@ -472,7 +521,10 @@ dialog.preview-dialog::backdrop {
     <div class="card">
       <h3>检测配置</h3>
       <div class="form-group">
-        <label for="targetInput">检测目标</label>
+        <div class="label-row">
+          <label for="targetInput">检测目标</label>
+          <span id="targetCountHint" class="target-count-hint">已输入 0 个对象</span>
+        </div>
         <input type="text" id="targetInput" placeholder="如：人、车、眼睛" enterkeyhint="search">
       </div>
       <div class="form-group">
@@ -490,7 +542,13 @@ dialog.preview-dialog::backdrop {
     </div>
 
     <div class="card" style="flex:1; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
-      <h3>检测结果 <span id="resultCount"></span></h3>
+      <h3>
+        <span class="card-title-group">
+          <span>检测结果</span>
+          <button type="button" id="toggleAllBtn" class="eye-btn" title="全部隐藏" aria-label="全部隐藏检测框" aria-pressed="false" hidden></button>
+        </span>
+        <span id="resultCount"></span>
+      </h3>
       <div class="results-list" id="resultsList" style="flex:1; overflow-y:auto;">
         <div class="empty-state">等待检测...</div>
       </div>
@@ -699,10 +757,46 @@ authModal.addEventListener('cancel', () => {
 
 let originalImage = null;
 let currentBboxes = [];
+let hiddenIndices = new Set();
 let displayScale = 1;
 let abortController = null;
+const targetCountHint = $('targetCountHint');
+const toggleAllBtn = $('toggleAllBtn');
 
-// 历史记录管理
+const EYE_OPEN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+
+function updateTargetCountHint() {
+  const count = targetInput.value
+    .split(/[、,，;；\s]+/)
+    .map(s => s.trim())
+    .filter(Boolean).length;
+  targetCountHint.textContent = `已输入 ${count} 个对象`;
+}
+
+function resetHiddenState() {
+  hiddenIndices.clear();
+  updateToggleAllBtn();
+}
+
+function updateToggleAllBtn() {
+  if (currentBboxes.length === 0) {
+    toggleAllBtn.hidden = true;
+    return;
+  }
+  toggleAllBtn.hidden = false;
+  const allHidden = hiddenIndices.size === currentBboxes.length;
+  toggleAllBtn.innerHTML = allHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+  toggleAllBtn.setAttribute('aria-pressed', String(allHidden));
+  toggleAllBtn.title = allHidden ? '全部显示' : '全部隐藏';
+  toggleAllBtn.setAttribute('aria-label', allHidden ? '全部显示检测框' : '全部隐藏检测框');
+  const visibleCount = currentBboxes.length - hiddenIndices.size;
+  resultCount.textContent = hiddenIndices.size > 0
+    ? `(${visibleCount}/${currentBboxes.length})`
+    : `(${currentBboxes.length})`;
+}
+
+// 历史记录管理（缓存干净底图与坐标，框框由前端动态绘制）
 const HISTORY_KEY = 'bbox_history';
 const MAX_HISTORY = 6;
 
@@ -712,18 +806,47 @@ function getHistory() {
   } catch { return []; }
 }
 
-function saveHistory(imageDataUrl, target, bboxes) {
+function createScaledCleanSnapshot(maxDim = 1600, quality = 0.78) {
+  const srcW = originalImage.naturalWidth || originalImage.width;
+  const srcH = originalImage.naturalHeight || originalImage.height;
+  const scale = Math.min(maxDim / srcW, maxDim / srcH, 1);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.floor(srcW * scale));
+  c.height = Math.max(1, Math.floor(srcH * scale));
+  c.getContext('2d').drawImage(originalImage, 0, 0, c.width, c.height);
+  return {
+    dataUrl: c.toDataURL('image/jpeg', quality),
+    scale,
+  };
+}
+
+function saveCleanHistory(target, bboxes) {
+  const { dataUrl, scale } = createScaledCleanSnapshot(1600, 0.78);
+  const scaledBboxes = scale === 1
+    ? bboxes
+    : bboxes.map(box => ({
+        ...box,
+        bbox_2d: box.bbox_2d.map(v => Math.round(v * scale)),
+      }));
   const history = getHistory();
   const record = {
     id: Date.now(),
-    thumbnail: imageDataUrl,
+    thumbnail: dataUrl,
     target: target,
-    bboxes: bboxes,
+    bboxes: scaledBboxes,
     timestamp: new Date().toISOString()
   };
   history.unshift(record);
-  if (history.length > MAX_HISTORY) history.pop();
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  while (history.length > MAX_HISTORY) history.pop();
+  while (history.length > 0) {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+      break;
+    } catch {
+      if (history.length === 1) break;
+      history.pop();
+    }
+  }
   renderHistory();
 }
 
@@ -760,12 +883,14 @@ function loadFromHistory(record) {
     originalImage = img;
     currentBboxes = record.bboxes || [];
     resetLabelColors();
+    resetHiddenState();
     placeholder.style.display = 'none';
     uploadZone.classList.add('hidden');
     reuploadBtn.style.display = '';
     detectBtn.disabled = false;
     exportBtn.disabled = currentBboxes.length === 0;
     targetInput.value = record.target;
+    updateTargetCountHint();
     renderResultList();
     renderCanvas();
   };
@@ -800,11 +925,36 @@ uploadZone.addEventListener('keydown', (e) => {
 });
 fileInput.addEventListener('change', e => { if (e.target.files[0]) loadImage(e.target.files[0]); });
 
+targetInput.addEventListener('input', updateTargetCountHint);
 targetInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && !detectBtn.disabled) {
     e.preventDefault();
     detect();
   }
+});
+updateTargetCountHint();
+
+toggleAllBtn.addEventListener('click', () => {
+  if (currentBboxes.length === 0) return;
+  const allHidden = hiddenIndices.size === currentBboxes.length;
+  if (allHidden) {
+    hiddenIndices.clear();
+  } else {
+    currentBboxes.forEach((_, idx) => hiddenIndices.add(idx));
+  }
+  resultsList.querySelectorAll('.result-item').forEach(el => {
+    const idx = parseInt(el.dataset.idx);
+    const isHidden = hiddenIndices.has(idx);
+    el.classList.toggle('is-hidden', isHidden);
+    const eyeBtn = el.querySelector('.eye-btn');
+    if (eyeBtn) {
+      eyeBtn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      eyeBtn.setAttribute('aria-pressed', String(isHidden));
+      eyeBtn.title = isHidden ? '显示此对象' : '隐藏此对象';
+    }
+  });
+  updateToggleAllBtn();
+  renderCanvas();
 });
 
 uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
@@ -833,6 +983,7 @@ function loadImage(file) {
       originalImage = img;
       currentBboxes = [];
       resetLabelColors();
+      resetHiddenState();
       placeholder.style.display = 'none';
       uploadZone.classList.add('hidden');
       reuploadBtn.style.display = '';
@@ -849,6 +1000,7 @@ function loadImage(file) {
 
 function drawBboxesOnContext(targetCtx, scaleRatio, highlightIdx, fontSize, labelHeight) {
   currentBboxes.forEach((box, i) => {
+    if (hiddenIndices.has(i)) return;
     const color = colorFor(box.label || 'unknown');
     const x = box.bbox_2d[0] * scaleRatio;
     const y = box.bbox_2d[1] * scaleRatio;
@@ -920,14 +1072,8 @@ async function detect() {
   detectBtn.disabled = true;
   abortController = new AbortController();
 
-  const tempCanvas = document.createElement('canvas');
-  const maxDim = 1600;
-  const scale = Math.min(maxDim / originalImage.width, maxDim / originalImage.height, 1);
-  tempCanvas.width = Math.floor(originalImage.width * scale);
-  tempCanvas.height = Math.floor(originalImage.height * scale);
-  const tCtx = tempCanvas.getContext('2d');
-  tCtx.drawImage(originalImage, 0, 0, tempCanvas.width, tempCanvas.height);
-  const base64 = tempCanvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  const { dataUrl } = createScaledCleanSnapshot(1600, 0.8);
+  const base64 = dataUrl.split(',')[1];
 
   loadingText.textContent = '正在调用模型分析...';
   const startTime = Date.now();
@@ -964,16 +1110,19 @@ async function detect() {
     if (data.error) {
       showToast('检测失败: ' + data.error);
       resultsList.innerHTML = `<div class="empty-state">${escapeHtml(data.error)}</div>`;
+      toggleAllBtn.hidden = true;
+      resultCount.textContent = '';
     } else {
       currentBboxes = data.bboxes || [];
       resetLabelColors();
+      resetHiddenState();
       renderResultList(elapsed);
       renderCanvas();
       exportBtn.disabled = currentBboxes.length === 0;
       showToast(`检测到 ${currentBboxes.length} 个目标 (${elapsed}秒)`);
 
-      // 保存到历史记录
-      saveHistory(renderAnnotatedDataUrl('image/jpeg', 0.7), target, currentBboxes);
+      // 缓存干净底图，框框由前端动态绘制
+      saveCleanHistory(target, currentBboxes);
     }
   } catch (e) {
     if (e.name !== 'AbortError') {
@@ -987,8 +1136,9 @@ async function detect() {
 }
 
 function renderResultList(elapsed) {
-  resultCount.textContent = `(${currentBboxes.length})`;
+  updateToggleAllBtn();
   if (currentBboxes.length === 0) {
+    resultCount.textContent = '(0)';
     resultsList.innerHTML = '<div class="empty-state">未检测到目标</div>';
     return;
   }
@@ -996,9 +1146,11 @@ function renderResultList(elapsed) {
     const color = colorFor(box.label || 'unknown');
     const b = box.bbox_2d;
     const labelText = escapeHtml(box.label || 'unknown');
-    return `<div class="result-item" data-idx="${i}" tabindex="0">
+    const isHidden = hiddenIndices.has(i);
+    return `<div class="result-item${isHidden ? ' is-hidden' : ''}" data-idx="${i}" tabindex="0">
       <div class="color-dot" style="background:${color}"></div>
       <div class="label">${labelText}</div>
+      <button type="button" class="eye-btn" data-eye-idx="${i}" title="${isHidden ? '显示此对象' : '隐藏此对象'}" aria-label="${isHidden ? '显示' : '隐藏'} ${labelText}" aria-pressed="${isHidden}">${isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG}</button>
       <div class="coords">[${b[0]},${b[1]},${b[2]},${b[3]}]</div>
     </div>`;
   }).join('');
@@ -1009,6 +1161,22 @@ function renderResultList(elapsed) {
     el.addEventListener('mouseleave', () => renderCanvas());
     el.addEventListener('focus', () => renderCanvas(idx));
     el.addEventListener('blur', () => renderCanvas());
+    const eyeBtn = el.querySelector('.eye-btn');
+    eyeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (hiddenIndices.has(idx)) {
+        hiddenIndices.delete(idx);
+      } else {
+        hiddenIndices.add(idx);
+      }
+      const isHidden = hiddenIndices.has(idx);
+      el.classList.toggle('is-hidden', isHidden);
+      eyeBtn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      eyeBtn.setAttribute('aria-pressed', String(isHidden));
+      eyeBtn.title = isHidden ? '显示此对象' : '隐藏此对象';
+      updateToggleAllBtn();
+      renderCanvas();
+    });
   });
 
   // 添加耗时信息和预览下载按钮
@@ -1026,6 +1194,10 @@ function renderResultList(elapsed) {
 
 function exportImage() {
   if (!originalImage || currentBboxes.length === 0) return;
+  if (hiddenIndices.size === currentBboxes.length) {
+    showToast('当前所有目标框已隐藏，请先显示至少一个目标');
+    return;
+  }
 
   const link = document.createElement('a');
   const now = new Date();
@@ -1051,6 +1223,10 @@ function showToast(msg) {
 
 function previewResult() {
   if (!originalImage || currentBboxes.length === 0) return;
+  if (hiddenIndices.size === currentBboxes.length) {
+    showToast('当前所有目标框已隐藏，请先显示至少一个目标');
+    return;
+  }
   showPreview(renderAnnotatedDataUrl('image/png'));
 }
 
@@ -1155,15 +1331,16 @@ manualConfirmBtn.addEventListener('click', () => {
 
   currentBboxes = bboxes;
   resetLabelColors();
+  resetHiddenState();
   manualModal.close();
   renderResultList();
   renderCanvas();
   exportBtn.disabled = false;
   showToast(`已绘制 ${bboxes.length} 个目标框`);
 
-  // 保存到历史记录
+  // 缓存干净底图，框框由前端动态绘制
   const target = targetInput.value.trim();
-  saveHistory(renderAnnotatedDataUrl('image/jpeg', 0.7), target, currentBboxes);
+  saveCleanHistory(target, currentBboxes);
 });
 </script>
 </body>
