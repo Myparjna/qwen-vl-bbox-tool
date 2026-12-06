@@ -338,8 +338,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .history-item img {
   width: 100%;
-  height: 82px;
-  object-fit: cover;
+  height: auto;
+  max-height: 260px;
+  object-fit: contain;
   display: block;
 }
 .history-item-caption {
@@ -466,8 +467,8 @@ dialog.preview-dialog::backdrop {
   .left-sidebar { width: 100%; }
   #historyCard { max-height: none; }
   .history-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
-  .history-item { flex: 0 0 112px; }
-  .history-item img { height: 68px; }
+  .history-item { flex: 0 0 auto; width: auto; }
+  .history-item img { width: auto; height: 72px; max-width: 160px; object-fit: contain; }
   .sidebar { width: 100%; }
   .canvas-wrapper { min-height: 260px; }
 }
