@@ -101,13 +101,13 @@ body {
 .main {
   display: flex;
   gap: 16px;
-  padding: 16px;
-  max-width: 1600px;
-  margin: 0 auto;
+  padding: 16px 20px;
+  width: 100%;
   height: calc(100dvh - 54px);
 }
 
-.left-sidebar { width: 184px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+.left-sidebar { width: clamp(184px, 12vw, 240px); display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; min-height: 0; }
+#historyCard { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
 .canvas-area { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 
 .upload-zone {
@@ -196,7 +196,7 @@ body {
 @keyframes spin { to { transform: rotate(360deg); } }
 .loading-text { margin-top: 12px; font-size: 13px; color: var(--text-secondary); font-weight: 500; }
 
-.sidebar { width: 320px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+.sidebar { width: clamp(310px, 21vw, 380px); display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
 
 .card {
   background: var(--surface);
@@ -271,11 +271,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   outline-offset: 2px;
 }
 
-.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-list { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; }
 .history-item {
   position: relative;
   display: block;
   width: 100%;
+  flex-shrink: 0;
   padding: 0;
   cursor: pointer;
   overflow: hidden;
@@ -414,7 +415,8 @@ dialog.preview-dialog::backdrop {
   .header-link:first-of-type { margin-left: auto; }
   .main { flex-direction: column; height: auto; padding: 12px; gap: 12px; }
   .left-sidebar { width: 100%; }
-  .history-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  #historyCard { max-height: none; }
+  .history-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
   .history-item { flex: 0 0 112px; }
   .history-item img { height: 68px; }
   .sidebar { width: 100%; }
@@ -427,7 +429,7 @@ dialog.preview-dialog::backdrop {
 <div class="header">
   <h1>Qwen BBox 标注工具</h1>
   <span class="badge">qwen4-35b-a3b</span>
-  <span class="header-meta">made by @以明 20260827</span>
+  <span class="header-meta">made by @以明 20261206</span>
   <a class="header-link header-icon-link" href="https://github.com/Myparjna/qwen-vl-bbox-tool" target="_blank" rel="noopener noreferrer" title="GitHub 源码仓库" aria-label="GitHub 源码仓库">
     <img src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/brand-github.svg" alt="GitHub" width="20" height="20" style="display:block;">
   </a>
