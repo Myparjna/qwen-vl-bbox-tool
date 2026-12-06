@@ -428,7 +428,7 @@ dialog.preview-dialog::backdrop {
 
 <div class="header">
   <h1>Qwen BBox 标注工具</h1>
-  <span class="badge">qwen4-35b-a3b</span>
+  <span class="badge">qwen4.0-flash</span>
   <span class="header-meta">made by @以明 20261206</span>
   <a class="header-link header-icon-link" href="https://github.com/Myparjna/qwen-vl-bbox-tool" target="_blank" rel="noopener noreferrer" title="GitHub 源码仓库" aria-label="GitHub 源码仓库">
     <img src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/brand-github.svg" alt="GitHub" width="20" height="20" style="display:block;">
@@ -478,7 +478,7 @@ dialog.preview-dialog::backdrop {
       <div class="form-group">
         <label for="modelSelect">模型</label>
         <select id="modelSelect">
-          <option value="qwen4-35b-a3b" selected>qwen4-35b-a3b</option>
+          <option value="qwen4-35b-a3b" selected>qwen4.0-flash</option>
           <option value="qwen3.8-flash">qwen3.8-flash</option>
           <option value="qwen3.7-flash">qwen3.7-flash</option>
           <option value="qwen3.7-plus">qwen3.7-plus</option>
@@ -538,8 +538,8 @@ dialog.preview-dialog::backdrop {
       <button type="button" id="copyPromptBtn" style="position:absolute; top:8px; right:8px; padding:4px 10px; background:var(--accent); color:#fff; border:none; border-radius:5px; font-size:12px; cursor:pointer;">复制</button>
     </div>
     <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <a href="https://chat.qwen.ai/" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; padding:8px; background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:13px; font-weight:500; text-decoration:none;">chat.qwen.ai</a>
-      <a href="https://www.qianwen.com/" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; padding:8px; background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:13px; font-weight:500; text-decoration:none;">qianwen.com</a>
+      <a href="https://chat.qwen.ai/" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; padding:8px; background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:13px; font-weight:500; text-decoration:none;">chat.qwen.ai（国际站）</a>
+      <a href="https://www.qianwen.com/" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; padding:8px; background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:13px; font-weight:500; text-decoration:none;">qianwen.com（国内站）</a>
     </div>
     <div class="form-group" style="margin-bottom:0;">
       <label for="manualBboxInput">粘贴 Qwen 返回的 bbox JSON</label>
@@ -601,7 +601,7 @@ const modelBadge = document.querySelector('.badge');
 
 // 模型信息映射
 const MODEL_INFO = {
-  'qwen4-35b-a3b': 'qwen4-35b-a3b',
+  'qwen4-35b-a3b': 'qwen4.0-flash',
   'qwen3.8-flash': 'qwen3.8-flash',
   'qwen3.7-flash': 'qwen3.7-flash',
   'qwen3.7-plus': 'qwen3.7-plus'
@@ -1036,7 +1036,7 @@ function exportImage() {
     String(now.getMinutes()).padStart(2, '0') +
     String(now.getSeconds()).padStart(2, '0');
   const target = targetInput.value.trim();
-  const modelName = modelSelect.value || 'qwen4-35b-a3b';
+  const modelName = MODEL_INFO[modelSelect.value] || modelSelect.value || 'qwen4.0-flash';
   link.download = `${modelName}识别${target}效果${timestamp}.png`;
   link.href = renderAnnotatedDataUrl('image/png');
   link.click();
