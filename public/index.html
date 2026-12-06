@@ -6,100 +6,419 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <title>Qwen BBox 标注工具</title>
 <style>
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --border: #e2e6ee;
+  --border-strong: #cdd4e0;
+  --text: #161b26;
+  --text-secondary: #475467;
+  --text-muted: #5c6678;
+  --accent: #1668dc;
+  --accent-hover: #1256b8;
+  --accent-soft: #eff6ff;
+  --badge-bg: #ecfdf3;
+  --badge-text: #146c3a;
+  --danger: #c92a2a;
+  --radius: 10px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-modal: 0 18px 42px rgba(15, 23, 42, 0.18);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; min-height: 100vh; }
+body {
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
 
-.header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 12px 20px; display: flex; align-items: center; gap: 12px; }
-.header h1 { font-size: 18px; font-weight: 600; }
-.header .badge { background: #e8f5e9; color: #2e7d32; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header h1 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.header .badge {
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  border: 1px solid #ccebd7;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 9px;
+  border-radius: 999px;
+  line-height: 1.4;
+}
+.header-meta {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 7px;
+  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+.header-icon-link {
+  padding: 6px;
+}
+.header-icon-link:hover {
+  color: var(--text);
+  background: var(--surface-subtle);
+}
+.header-pill-link {
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--surface);
+}
+.header-pill-link:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
 
-.main { display: flex; gap: 16px; padding: 16px; max-width: 1600px; margin: 0 auto; height: calc(100vh - 52px); }
+.main {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  max-width: 1600px;
+  margin: 0 auto;
+  height: calc(100dvh - 54px);
+}
 
-.left-sidebar { width: 180px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
-
+.left-sidebar { width: 184px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
 .canvas-area { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 
 .upload-zone {
-  border: 2px dashed #ccc; border-radius: 8px; padding: 40px; text-align: center;
-  cursor: pointer; transition: all 0.2s; background: #fff; flex-shrink: 0;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 36px 24px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
 }
 .upload-zone.hidden { display: none; }
-.upload-zone:hover, .upload-zone.dragover { border-color: #1976d2; background: #e3f2fd; }
-.upload-zone .icon { font-size: 48px; color: #999; margin-bottom: 8px; }
-.upload-zone p { color: #666; font-size: 14px; }
-.upload-zone .hint { font-size: 12px; color: #999; margin-top: 4px; }
+.upload-zone:hover, .upload-zone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.upload-zone .icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+.upload-zone p { color: var(--text); font-size: 14px; font-weight: 500; }
+.upload-zone .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 
 .canvas-wrapper {
-  flex: 1; background: #fff; border-radius: 8px; border: 1px solid #e0e0e0;
-  display: flex; align-items: center; justify-content: center; overflow: hidden;
-  position: relative; min-height: 300px;
+  flex: 1;
+  background-color: #fafbfc;
+  background-image: radial-gradient(#e3e7ef 1px, transparent 1px);
+  background-size: 16px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  min-height: 300px;
 }
-.canvas-wrapper canvas { max-width: 100%; max-height: 100%; }
+.canvas-wrapper canvas { max-width: 100%; max-height: 100%; display: block; }
 .canvas-placeholder {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  color: #999; font-size: 14px; pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  pointer-events: none;
 }
 
 .loading-overlay {
-  position: absolute; inset: 0; background: rgba(255,255,255,0.85);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  z-index: 10; display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(2px);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
 }
 .loading-overlay.show { display: flex; }
-.spinner { width: 36px; height: 36px; border: 3px solid #e0e0e0; border-top-color: #1976d2; border-radius: 50%; animation: spin 0.8s linear infinite; }
+.spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: spin 0.75s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: spin 3s linear infinite; }
+}
 @keyframes spin { to { transform: rotate(360deg); } }
-.loading-text { margin-top: 12px; font-size: 13px; color: #666; }
+.loading-text { margin-top: 12px; font-size: 13px; color: var(--text-secondary); font-weight: 500; }
 
 .sidebar { width: 320px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
 
-.card { background: #fff; border-radius: 8px; border: 1px solid #e0e0e0; padding: 16px; }
-.card h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #555; }
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  padding: 16px;
+}
+.card h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#resultCount {
+  font-weight: 500;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
 
 .form-group { margin-bottom: 12px; }
-.form-group label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
-.form-group input, .form-group select {
-  width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px;
-  font-size: 13px; outline: none; transition: border-color 0.2s;
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
 }
-.form-group input:focus, .form-group select:focus { border-color: #1976d2; }
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+}
+.form-group input::placeholder { color: #8c95a6; }
+.form-group input:focus, .form-group select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(22, 104, 220, 0.14);
+}
 
 .btn {
-  width: 100%; padding: 10px; border: none; border-radius: 6px; font-size: 14px;
-  font-weight: 500; cursor: pointer; transition: all 0.2s;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 100ms ease-out;
 }
-.btn-primary { background: #1976d2; color: #fff; }
-.btn-primary:hover { background: #1565c0; }
-.btn-primary:disabled { background: #bbb; cursor: not-allowed; }
-.btn-secondary { background: #f5f5f5; color: #333; border: 1px solid #ddd; }
-.btn-secondary:hover { background: #eee; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-primary:disabled { background: #c5ccd8; color: #ffffff; cursor: not-allowed; }
+.btn-secondary { background: var(--surface-subtle); color: var(--text); border-color: var(--border-strong); }
+.btn-secondary:hover:not(:disabled) { background: #eef1f6; border-color: #b8c2d2; }
+.btn-secondary:disabled { color: #9aa3b2; border-color: var(--border); background: var(--surface-subtle); cursor: not-allowed; }
 
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .upload-zone:focus-visible, .result-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
-.timing-info { font-size: 12px; color: #666; margin-top: 8px; padding: 8px; background: #f9f9f9; border-radius: 4px; }
+.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  text-align: left;
+  transition: border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.history-item:hover {
+  border-color: var(--accent);
+}
+.history-item img {
+  width: 100%;
+  height: 82px;
+  object-fit: cover;
+  display: block;
+}
+.history-item-caption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 11px;
+  padding: 3px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timing-info {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
 .result-item {
-  display: flex; align-items: center; gap: 8px; padding: 8px;
-  border-bottom: 1px solid #f0f0f0; font-size: 12px; cursor: pointer;
-  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px;
+  border-radius: 6px;
+  border-bottom: 1px solid #f2f4f7;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out);
 }
-.result-item:hover { background: #f5f5f5; }
+.result-item:hover, .result-item:focus-visible { background: var(--surface-subtle); }
 .result-item .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.result-item .label { flex: 1; font-weight: 500; }
-.result-item .coords { color: #999; font-family: monospace; font-size: 11px; }
+.result-item .label { flex: 1; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result-item .coords { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 12px; flex-shrink: 0; }
 
-.empty-state { text-align: center; padding: 20px; color: #999; font-size: 13px; }
+.empty-state { text-align: center; padding: 20px 12px; color: var(--text-muted); font-size: 13px; }
 
 .toast {
-  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-  background: #333; color: #fff; padding: 10px 20px; border-radius: 6px;
-  font-size: 13px; z-index: 100; opacity: 0; transition: opacity 0.3s;
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px);
+  background: #161b26;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: var(--shadow-modal);
+  z-index: 300;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
   pointer-events: none;
+  max-width: calc(100vw - 32px);
 }
-.toast.show { opacity: 1; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 原生模态对话框 */
+dialog.modal-dialog {
+  margin: auto;
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: visible;
+}
+dialog.modal-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.modal-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.preview-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.84);
+}
+.modal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-modal);
+  padding: 24px;
+  color: var(--text);
+}
+.modal-card h2 { font-size: 17px; font-weight: 600; margin-bottom: 12px; }
+.modal-error { color: var(--danger); font-size: 12px; margin-top: 8px; display: none; }
+.preview-frame { position: relative; display: flex; align-items: center; justify-content: center; }
+.preview-frame img { max-width: 90vw; max-height: 88dvh; border-radius: 8px; display: block; box-shadow: var(--shadow-modal); }
+.preview-close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.preview-close-btn:hover { background: rgba(15, 23, 42, 0.92); }
 
 @media (max-width: 768px) {
-  .main { flex-direction: column; height: auto; }
+  .header { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+  .header-meta { display: none; }
+  .header-link:first-of-type { margin-left: auto; }
+  .main { flex-direction: column; height: auto; padding: 12px; gap: 12px; }
+  .left-sidebar { width: 100%; }
+  .history-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .history-item { flex: 0 0 112px; }
+  .history-item img { height: 68px; }
   .sidebar { width: 100%; }
-  .canvas-wrapper { min-height: 250px; }
+  .canvas-wrapper { min-height: 260px; }
 }
 </style>
 </head>
@@ -108,12 +427,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
 <div class="header">
   <h1>Qwen BBox 标注工具</h1>
   <span class="badge">qwen4-35b-a3b</span>
-  <span style="margin-left:auto; font-size:11px; color:#999;">made by @以明 20260827</span>
-  <a href="https://github.com/Myparjna/qwen-vl-bbox-tool" target="_blank" rel="noopener noreferrer" title="GitHub 源码仓库" aria-label="GitHub 源码仓库" style="display:flex; align-items:center; color:#555; text-decoration:none; transition:opacity .2s; margin-left:8px;">
-    <img src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/brand-github.svg" alt="GitHub" width="22" height="22" style="display:block;">
+  <span class="header-meta">made by @以明 20260827</span>
+  <a class="header-link header-icon-link" href="https://github.com/Myparjna/qwen-vl-bbox-tool" target="_blank" rel="noopener noreferrer" title="GitHub 源码仓库" aria-label="GitHub 源码仓库">
+    <img src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/brand-github.svg" alt="GitHub" width="20" height="20" style="display:block;">
   </a>
-  <a href="https://github.com/QwenLM/Qwen-MM-Plugins" target="_blank" rel="noopener noreferrer" title="接入千问定位（Qwen-MM-Plugins）" aria-label="接入千问定位" style="display:flex; align-items:center; gap:4px; margin-left:8px; padding:4px 10px; border:1px solid #e0e0e0; border-radius:6px; color:#555; font-size:12px; text-decoration:none; transition:all .2s;">
-    <img src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/crosshair.svg" alt="" width="16" height="16" style="display:block;">
+  <a class="header-link header-pill-link" href="https://github.com/QwenLM/Qwen-MM-Plugins" target="_blank" rel="noopener noreferrer" title="接入千问定位（Qwen-MM-Plugins）" aria-label="接入千问定位">
+    <img src="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/icons/crosshair.svg" alt="" width="15" height="15" style="display:block;">
     <span>接入千问定位</span>
   </a>
 </div>
@@ -122,22 +441,26 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
   <div class="left-sidebar">
     <div class="card" id="historyCard">
       <h3>最近记录</h3>
-      <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="historyList" class="history-list"></div>
     </div>
   </div>
 
   <div class="canvas-area">
-    <div class="upload-zone" id="uploadZone">
-      <div class="icon">+</div>
-      <p>拖拽图片到此处，或点击上传</p>
-      <div class="hint">支持 PNG / JPG / WebP，建议 2MB 以内</div>
+    <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="上传图片区域，支持拖拽、点击或粘贴图片">
+      <div class="icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </div>
+      <p>拖拽图片到此处，点击上传或直接粘贴</p>
+      <div class="hint">支持 PNG / JPG / WebP，10MB 以内</div>
       <input type="file" id="fileInput" accept="image/*" style="display:none">
     </div>
     <div class="canvas-wrapper" id="canvasWrapper">
       <canvas id="mainCanvas"></canvas>
       <div class="canvas-placeholder" id="placeholder">上传图片后在这里显示</div>
-      <div class="loading-overlay" id="loadingOverlay">
-        <div class="spinner"></div>
+      <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
         <div class="loading-text" id="loadingText">正在分析...</div>
       </div>
     </div>
@@ -147,11 +470,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     <div class="card">
       <h3>检测配置</h3>
       <div class="form-group">
-        <label>检测目标</label>
-        <input type="text" id="targetInput" placeholder="如：人、车、眼睛">
+        <label for="targetInput">检测目标</label>
+        <input type="text" id="targetInput" placeholder="如：人、车、眼睛" enterkeyhint="search">
       </div>
       <div class="form-group">
-        <label>模型</label>
+        <label for="modelSelect">模型</label>
         <select id="modelSelect">
           <option value="qwen4-35b-a3b" selected>qwen4-35b-a3b</option>
           <option value="qwen3.8-flash">qwen3.8-flash</option>
@@ -159,63 +482,74 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
           <option value="qwen3.7-plus">qwen3.7-plus</option>
         </select>
       </div>
-      <button class="btn btn-primary" id="detectBtn" disabled>开始检测</button>
-      <button class="btn btn-secondary" id="reuploadBtn" style="margin-top:8px; display:none;">重新上传</button>
-      <button class="btn btn-secondary" id="manualBtn" style="margin-top:8px;">去官网免费用</button>
+      <button type="button" class="btn btn-primary" id="detectBtn" disabled>开始检测</button>
+      <button type="button" class="btn btn-secondary" id="reuploadBtn" style="margin-top:8px; display:none;">重新上传</button>
+      <button type="button" class="btn btn-secondary" id="manualBtn" style="margin-top:8px;">去官网免费用</button>
     </div>
 
     <div class="card" style="flex:1; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
-      <h3>检测结果 <span id="resultCount" style="font-weight:400; color:#999;"></span></h3>
+      <h3>检测结果 <span id="resultCount"></span></h3>
       <div class="results-list" id="resultsList" style="flex:1; overflow-y:auto;">
         <div class="empty-state">等待检测...</div>
       </div>
     </div>
 
     <div class="card">
-      <button class="btn btn-secondary" id="exportBtn" disabled>导出标注图片</button>
+      <button type="button" class="btn btn-secondary" id="exportBtn" disabled>导出标注图片</button>
     </div>
   </div>
 </div>
 
 <!-- 预览弹窗 -->
-<div id="previewModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:150; cursor:pointer;">
-  <img id="previewImg" style="max-width:90vw; max-height:90vh; border-radius:8px;">
-</div>
+<dialog id="previewModal" class="modal-dialog preview-dialog" closedby="any" aria-label="标注结果大图预览">
+  <div class="preview-frame">
+    <img id="previewImg" alt="标注结果预览">
+    <button type="button" class="preview-close-btn" id="previewCloseBtn" aria-label="关闭预览">×</button>
+  </div>
+</dialog>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- 密码验证弹窗 -->
-<div id="authModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; z-index:200;">
-  <div style="background:#fff; padding:32px; border-radius:12px; text-align:center; min-width:300px;">
-    <h2 style="margin-bottom:16px; font-size:18px;">请输入访问密码</h2>
-    <input type="password" id="authInput" placeholder="公司WiFi密码" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px; margin-bottom:16px;">
-    <button id="authBtn" style="width:100%; padding:10px; background:#1976d2; color:#fff; border:none; border-radius:6px; font-size:14px; cursor:pointer;">确认</button>
-    <p id="authError" style="color:red; font-size:12px; margin-top:8px; display:none;">密码错误</p>
-  </div>
-</div>
+<dialog id="authModal" class="modal-dialog" closedby="any" aria-labelledby="authModalTitle">
+  <form id="authForm" class="modal-card" style="width:min(340px, calc(100vw - 24px)); text-align:center;" novalidate>
+    <h2 id="authModalTitle" style="margin-bottom:16px;">请输入访问密码</h2>
+    <div class="form-group" style="text-align:left; margin-bottom:14px;">
+      <label for="authInput" style="position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;">访问密码</label>
+      <input type="password" id="authInput" name="password" placeholder="公司WiFi密码" autocomplete="current-password" enterkeyhint="done" required autofocus>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn btn-secondary" id="authCancelBtn" style="flex:1;">取消</button>
+      <button type="submit" class="btn btn-primary" id="authBtn" style="flex:1;">确认</button>
+    </div>
+    <p id="authError" class="modal-error" aria-live="polite">密码错误</p>
+  </form>
+</dialog>
 
 <!-- 去官网免费用弹窗 -->
-<div id="manualModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; z-index:200;">
-  <div style="background:#fff; padding:28px; border-radius:12px; min-width:420px; max-width:560px; max-height:90vh; overflow-y:auto;">
-    <h2 style="margin-bottom:12px; font-size:17px;">去官网免费用</h2>
-    <p style="font-size:13px; color:#666; margin-bottom:10px;">把提示词复制到 Qwen 官网，上传图片后粘贴进去，然后把官网返回的 bbox 结果粘贴回下面。</p>
-    <div style="background:#f5f5f5; border:1px solid #e0e0e0; border-radius:6px; padding:10px; font-size:12px; color:#333; position:relative; margin-bottom:10px;">
-      <div id="manualPromptText" style="white-space:pre-wrap; word-break:break-all;"></div>
-      <button id="copyPromptBtn" style="position:absolute; top:6px; right:6px; padding:4px 10px; background:#1976d2; color:#fff; border:none; border-radius:4px; font-size:11px; cursor:pointer;">复制</button>
+<dialog id="manualModal" class="modal-dialog" closedby="any" aria-labelledby="manualModalTitle">
+  <div class="modal-card" style="width:min(540px, calc(100vw - 24px)); max-height:90dvh; overflow-y:auto;">
+    <h2 id="manualModalTitle">去官网免费用</h2>
+    <p style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">把提示词复制到 Qwen 官网，上传图片后粘贴进去，然后把官网返回的 bbox 结果粘贴回下面。</p>
+    <div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:7px; padding:10px 64px 10px 10px; font-size:12px; color:var(--text); position:relative; margin-bottom:10px;">
+      <div id="manualPromptText" style="white-space:pre-wrap; word-break:break-word;"></div>
+      <button type="button" id="copyPromptBtn" style="position:absolute; top:8px; right:8px; padding:4px 10px; background:var(--accent); color:#fff; border:none; border-radius:5px; font-size:12px; cursor:pointer;">复制</button>
     </div>
     <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <a href="https://chat.qwen.ai/" target="_blank" style="flex:1; text-align:center; padding:8px; background:#e3f2fd; color:#1976d2; border-radius:6px; font-size:13px; text-decoration:none;">chat.qwen.ai</a>
-      <a href="https://www.qianwen.com/" target="_blank" style="flex:1; text-align:center; padding:8px; background:#e3f2fd; color:#1976d2; border-radius:6px; font-size:13px; text-decoration:none;">qianwen.com</a>
+      <a href="https://chat.qwen.ai/" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; padding:8px; background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:13px; font-weight:500; text-decoration:none;">chat.qwen.ai</a>
+      <a href="https://www.qianwen.com/" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; padding:8px; background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:13px; font-weight:500; text-decoration:none;">qianwen.com</a>
     </div>
-    <label style="display:block; font-size:12px; color:#888; margin-bottom:4px;">粘贴 Qwen 返回的 bbox JSON</label>
-    <textarea id="manualBboxInput" rows="6" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:12px; font-family:monospace; resize:vertical;" placeholder='[{"label":"猫","bbox_2d":[100,200,300,400]}]'></textarea>
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="manualBboxInput">粘贴 Qwen 返回的 bbox JSON</label>
+      <textarea id="manualBboxInput" rows="6" style="width:100%; padding:10px; border:1px solid var(--border-strong); border-radius:7px; font-size:12px; font-family:inherit; resize:vertical; color:var(--text);" placeholder='[{"label":"猫","bbox_2d":[100,200,300,400]}]'></textarea>
+    </div>
     <div style="display:flex; gap:8px; margin-top:14px;">
-      <button id="manualCancelBtn" style="flex:1; padding:10px; background:#f5f5f5; color:#333; border:1px solid #ddd; border-radius:6px; font-size:14px; cursor:pointer;">取消</button>
-      <button id="manualConfirmBtn" style="flex:1; padding:10px; background:#1976d2; color:#fff; border:none; border-radius:6px; font-size:14px; cursor:pointer;">确定绘制</button>
+      <button type="button" class="btn btn-secondary" id="manualCancelBtn" style="flex:1;">取消</button>
+      <button type="button" class="btn btn-primary" id="manualConfirmBtn" style="flex:1;">确定绘制</button>
     </div>
-    <p id="manualError" style="color:red; font-size:12px; margin-top:8px; display:none;"></p>
+    <p id="manualError" class="modal-error" aria-live="polite"></p>
   </div>
-</div>
+</dialog>
 
 <script>
 const COLORS = ['#FF0000','#22AA22','#0066FF','#FF6600','#CC00CC','#0099AA','#FF3399','#FFCC00','#44BB44','#6633FF','#FF6666','#0099FF'];
@@ -276,8 +610,32 @@ modelSelect.addEventListener('change', () => {
   modelBadge.textContent = MODEL_INFO[modelSelect.value] || modelSelect.value;
 });
 
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// 为不支持 <dialog closedby="any"> 的浏览器提供点击遮罩关闭回退
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+    let pressedOutside = false;
+    const isOutside = (e) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    dlg.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
+    dlg.addEventListener('pointerup', (e) => { if (pressedOutside && isOutside(e)) dlg.close(); });
+  }
+}
+
 // 密码验证 - 点击开始检测时才触发，密码校验在服务端完成
 const AUTH_KEY = 'bbox_token';
+const authForm = $('authForm');
+const authCancelBtn = $('authCancelBtn');
 let pendingDetect = false;
 
 function isAuthenticated() {
@@ -285,10 +643,10 @@ function isAuthenticated() {
 }
 
 function showAuthModal() {
-  authModal.style.display = 'flex';
   authInput.value = '';
   authError.style.display = 'none';
   authError.textContent = '密码错误';
+  if (!authModal.open) authModal.showModal();
   authInput.focus();
 }
 
@@ -305,20 +663,21 @@ async function login(password) {
   localStorage.setItem(AUTH_KEY, data.token);
 }
 
-authBtn.addEventListener('click', async () => {
+authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
   const btnText = authBtn.textContent;
   authBtn.disabled = true;
   authBtn.textContent = '验证中...';
   try {
     await login(authInput.value);
-    authModal.style.display = 'none';
+    authModal.close();
     if (pendingDetect) {
       pendingDetect = false;
       detect();
     }
-  } catch (e) {
+  } catch (err) {
     authError.style.display = 'block';
-    authError.textContent = e.message || '密码错误';
+    authError.textContent = err.message || '密码错误';
     authInput.value = '';
     authInput.focus();
   } finally {
@@ -327,8 +686,13 @@ authBtn.addEventListener('click', async () => {
   }
 });
 
-authInput.addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') authBtn.click();
+authCancelBtn.addEventListener('click', () => {
+  pendingDetect = false;
+  authModal.close();
+});
+
+authModal.addEventListener('cancel', () => {
+  pendingDetect = false;
 });
 
 let originalImage = null;
@@ -374,12 +738,10 @@ function renderHistory() {
   }
 
   historyList.innerHTML = history.map((record, i) => `
-    <div style="position:relative; cursor:pointer; overflow:hidden; border-radius:4px; border:1px solid #e0e0e0;" data-idx="${i}">
-      <img src="${record.thumbnail}" style="width:100%; height:80px; object-fit:cover;">
-      <div style="position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.6); color:#fff; font-size:10px; padding:2px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-        ${record.target}
-      </div>
-    </div>
+    <button type="button" class="history-item" data-idx="${i}">
+      <img src="${record.thumbnail}" alt="${escapeHtml(record.target)}">
+      <div class="history-item-caption">${escapeHtml(record.target)}</div>
+    </button>
   `).join('');
 
   historyList.querySelectorAll('[data-idx]').forEach(el => {
@@ -411,14 +773,16 @@ function loadFromHistory(record) {
 // 预览功能
 const previewModal = $('previewModal');
 const previewImg = $('previewImg');
+const previewCloseBtn = $('previewCloseBtn');
 
-previewModal.addEventListener('click', () => {
-  previewModal.style.display = 'none';
+previewCloseBtn.addEventListener('click', () => previewModal.close());
+previewModal.addEventListener('click', (e) => {
+  if (e.target === previewModal) previewModal.close();
 });
 
 function showPreview(dataUrl) {
   previewImg.src = dataUrl;
-  previewModal.style.display = 'flex';
+  if (!previewModal.open) previewModal.showModal();
 }
 
 // 初始化历史记录
@@ -426,7 +790,20 @@ renderHistory();
 
 // 图片上传
 uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    fileInput.click();
+  }
+});
 fileInput.addEventListener('change', e => { if (e.target.files[0]) loadImage(e.target.files[0]); });
+
+targetInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing && !detectBtn.disabled) {
+    e.preventDefault();
+    detect();
+  }
+});
 
 uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
 uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
@@ -468,6 +845,43 @@ function loadImage(file) {
   reader.readAsDataURL(file);
 }
 
+function drawBboxesOnContext(targetCtx, scaleRatio, highlightIdx, fontSize, labelHeight) {
+  currentBboxes.forEach((box, i) => {
+    const color = colorFor(box.label || 'unknown');
+    const x = box.bbox_2d[0] * scaleRatio;
+    const y = box.bbox_2d[1] * scaleRatio;
+    const w = (box.bbox_2d[2] - box.bbox_2d[0]) * scaleRatio;
+    const h = (box.bbox_2d[3] - box.bbox_2d[1]) * scaleRatio;
+
+    const isHighlight = i === highlightIdx;
+    targetCtx.fillStyle = color + (isHighlight ? '44' : '33');
+    targetCtx.fillRect(x, y, w, h);
+    targetCtx.strokeStyle = color;
+    targetCtx.lineWidth = scaleRatio === 1 ? 4 : (isHighlight ? 4 : 3);
+    targetCtx.strokeRect(x, y, w, h);
+
+    const label = box.label || 'unknown';
+    const activeFontSize = isHighlight ? fontSize + 2 : fontSize;
+    targetCtx.font = `bold ${activeFontSize}px sans-serif`;
+    const tw = targetCtx.measureText(label).width + 12;
+    const labelY = Math.max(0, y - labelHeight);
+    targetCtx.fillStyle = color;
+    targetCtx.fillRect(x, labelY, tw, labelHeight);
+    targetCtx.fillStyle = '#fff';
+    targetCtx.fillText(label, x + 6, labelY + labelHeight - Math.round((labelHeight - activeFontSize) / 2) - 1);
+  });
+}
+
+function renderAnnotatedDataUrl(mimeType = 'image/png', quality) {
+  const expCanvas = document.createElement('canvas');
+  expCanvas.width = originalImage.width;
+  expCanvas.height = originalImage.height;
+  const eCtx = expCanvas.getContext('2d');
+  eCtx.drawImage(originalImage, 0, 0);
+  drawBboxesOnContext(eCtx, 1, -1, 18, 28);
+  return expCanvas.toDataURL(mimeType, quality);
+}
+
 function renderCanvas(highlightIdx) {
   if (!originalImage) return;
   const wrapper = $('canvasWrapper');
@@ -482,29 +896,7 @@ function renderCanvas(highlightIdx) {
   displayScale = ratio;
 
   ctx.drawImage(originalImage, 0, 0, dw, dh);
-
-  currentBboxes.forEach((box, i) => {
-    const color = colorFor(box.label || 'unknown');
-    const x = box.bbox_2d[0] * ratio;
-    const y = box.bbox_2d[1] * ratio;
-    const w = (box.bbox_2d[2] - box.bbox_2d[0]) * ratio;
-    const h = (box.bbox_2d[3] - box.bbox_2d[1]) * ratio;
-
-    const isHighlight = i === highlightIdx;
-    ctx.fillStyle = color + (isHighlight ? '44' : '33');
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = isHighlight ? 4 : 3;
-    ctx.strokeRect(x, y, w, h);
-
-    const label = box.label || 'unknown';
-    ctx.font = `bold ${isHighlight ? '14' : '12'}px sans-serif`;
-    const tw = ctx.measureText(label).width + 12;
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y - 24, tw, 24);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(label, x + 6, y - 7);
-  });
+  drawBboxesOnContext(ctx, ratio, highlightIdx, 12, 24);
 }
 
 async function detect() {
@@ -569,7 +961,7 @@ async function detect() {
 
     if (data.error) {
       showToast('检测失败: ' + data.error);
-      resultsList.innerHTML = `<div class="empty-state">${data.error}</div>`;
+      resultsList.innerHTML = `<div class="empty-state">${escapeHtml(data.error)}</div>`;
     } else {
       currentBboxes = data.bboxes || [];
       resetLabelColors();
@@ -579,28 +971,7 @@ async function detect() {
       showToast(`检测到 ${currentBboxes.length} 个目标 (${elapsed}秒)`);
 
       // 保存到历史记录
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = originalImage.width;
-      tempCanvas.height = originalImage.height;
-      const tCtx2 = tempCanvas.getContext('2d');
-      tCtx2.drawImage(originalImage, 0, 0);
-      currentBboxes.forEach((box, i) => {
-        const color = colorFor(box.label || 'unknown');
-        const [x1, y1, x2, y2] = box.bbox_2d;
-        tCtx2.fillStyle = color + '44';
-        tCtx2.fillRect(x1, y1, x2 - x1, y2 - y1);
-        tCtx2.strokeStyle = color;
-        tCtx2.lineWidth = 4;
-        tCtx2.strokeRect(x1, y1, x2 - x1, y2 - y1);
-        const label = box.label || 'unknown';
-        tCtx2.font = 'bold 18px sans-serif';
-        const tw = tCtx2.measureText(label).width + 12;
-        tCtx2.fillStyle = color;
-        tCtx2.fillRect(x1, y1 - 28, tw, 28);
-        tCtx2.fillStyle = '#fff';
-        tCtx2.fillText(label, x1 + 6, y1 - 8);
-      });
-      saveHistory(tempCanvas.toDataURL('image/jpeg', 0.7), target, currentBboxes);
+      saveHistory(renderAnnotatedDataUrl('image/jpeg', 0.7), target, currentBboxes);
     }
   } catch (e) {
     if (e.name !== 'AbortError') {
@@ -622,54 +993,37 @@ function renderResultList(elapsed) {
   resultsList.innerHTML = currentBboxes.map((box, i) => {
     const color = colorFor(box.label || 'unknown');
     const b = box.bbox_2d;
-    return `<div class="result-item" data-idx="${i}">
+    const labelText = escapeHtml(box.label || 'unknown');
+    return `<div class="result-item" data-idx="${i}" tabindex="0">
       <div class="color-dot" style="background:${color}"></div>
-      <div class="label">${box.label || 'unknown'}</div>
+      <div class="label">${labelText}</div>
       <div class="coords">[${b[0]},${b[1]},${b[2]},${b[3]}]</div>
     </div>`;
   }).join('');
 
   resultsList.querySelectorAll('.result-item').forEach(el => {
-    el.addEventListener('mouseenter', () => renderCanvas(parseInt(el.dataset.idx)));
+    const idx = parseInt(el.dataset.idx);
+    el.addEventListener('mouseenter', () => renderCanvas(idx));
     el.addEventListener('mouseleave', () => renderCanvas());
+    el.addEventListener('focus', () => renderCanvas(idx));
+    el.addEventListener('blur', () => renderCanvas());
   });
 
   // 添加耗时信息和预览下载按钮
   const actionsHtml = `
-    <div class="timing-info">百炼识别耗时: ${elapsed || '-'}秒</div>
+    <div class="timing-info">百炼识别耗时: ${escapeHtml(elapsed || '-')}秒</div>
     <div style="display:flex; gap:8px; margin-top:8px;">
-      <button class="btn btn-secondary" style="flex:1;" onclick="previewResult()">预览</button>
-      <button class="btn btn-secondary" style="flex:1;" onclick="exportImage()">下载</button>
+      <button type="button" class="btn btn-secondary" data-action="preview" style="flex:1;">预览</button>
+      <button type="button" class="btn btn-secondary" data-action="download" style="flex:1;">下载</button>
     </div>
   `;
   resultsList.insertAdjacentHTML('beforeend', actionsHtml);
+  resultsList.querySelector('[data-action="preview"]').addEventListener('click', previewResult);
+  resultsList.querySelector('[data-action="download"]').addEventListener('click', exportImage);
 }
 
 function exportImage() {
   if (!originalImage || currentBboxes.length === 0) return;
-  const expCanvas = document.createElement('canvas');
-  expCanvas.width = originalImage.width;
-  expCanvas.height = originalImage.height;
-  const eCtx = expCanvas.getContext('2d');
-  eCtx.drawImage(originalImage, 0, 0);
-
-  currentBboxes.forEach((box, i) => {
-    const color = colorFor(box.label || 'unknown');
-    const [x1, y1, x2, y2] = box.bbox_2d;
-    eCtx.fillStyle = color + '44';
-    eCtx.fillRect(x1, y1, x2 - x1, y2 - y1);
-    eCtx.strokeStyle = color;
-    eCtx.lineWidth = 4;
-    eCtx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-
-    const label = box.label || 'unknown';
-    eCtx.font = 'bold 18px sans-serif';
-    const tw = eCtx.measureText(label).width + 12;
-    eCtx.fillStyle = color;
-    eCtx.fillRect(x1, y1 - 28, tw, 28);
-    eCtx.fillStyle = '#fff';
-    eCtx.fillText(label, x1 + 6, y1 - 8);
-  });
 
   const link = document.createElement('a');
   const now = new Date();
@@ -682,7 +1036,7 @@ function exportImage() {
   const target = targetInput.value.trim();
   const modelName = modelSelect.value || 'qwen4-35b-a3b';
   link.download = `${modelName}识别${target}效果${timestamp}.png`;
-  link.href = expCanvas.toDataURL('image/png');
+  link.href = renderAnnotatedDataUrl('image/png');
   link.click();
 }
 
@@ -695,30 +1049,7 @@ function showToast(msg) {
 
 function previewResult() {
   if (!originalImage || currentBboxes.length === 0) return;
-  const expCanvas = document.createElement('canvas');
-  expCanvas.width = originalImage.width;
-  expCanvas.height = originalImage.height;
-  const eCtx = expCanvas.getContext('2d');
-  eCtx.drawImage(originalImage, 0, 0);
-
-  currentBboxes.forEach((box, i) => {
-    const color = colorFor(box.label || 'unknown');
-    const [x1, y1, x2, y2] = box.bbox_2d;
-    eCtx.fillStyle = color + '44';
-    eCtx.fillRect(x1, y1, x2 - x1, y2 - y1);
-    eCtx.strokeStyle = color;
-    eCtx.lineWidth = 4;
-    eCtx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-    const label = box.label || 'unknown';
-    eCtx.font = 'bold 18px sans-serif';
-    const tw = eCtx.measureText(label).width + 12;
-    eCtx.fillStyle = color;
-    eCtx.fillRect(x1, y1 - 28, tw, 28);
-    eCtx.fillStyle = '#fff';
-    eCtx.fillText(label, x1 + 6, y1 - 8);
-  });
-
-  showPreview(expCanvas.toDataURL('image/png'));
+  showPreview(renderAnnotatedDataUrl('image/png'));
 }
 
 detectBtn.addEventListener('click', detect);
@@ -752,7 +1083,8 @@ manualBtn.addEventListener('click', () => {
   updateManualPrompt();
   manualBboxInput.value = '';
   manualError.style.display = 'none';
-  manualModal.style.display = 'flex';
+  if (!manualModal.open) manualModal.showModal();
+  manualBboxInput.focus();
 });
 
 copyPromptBtn.addEventListener('click', () => {
@@ -764,11 +1096,7 @@ copyPromptBtn.addEventListener('click', () => {
 });
 
 manualCancelBtn.addEventListener('click', () => {
-  manualModal.style.display = 'none';
-});
-
-manualModal.addEventListener('click', (e) => {
-  if (e.target === manualModal) manualModal.style.display = 'none';
+  manualModal.close();
 });
 
 manualConfirmBtn.addEventListener('click', () => {
@@ -825,36 +1153,15 @@ manualConfirmBtn.addEventListener('click', () => {
 
   currentBboxes = bboxes;
   resetLabelColors();
-  manualModal.style.display = 'none';
+  manualModal.close();
   renderResultList();
   renderCanvas();
   exportBtn.disabled = false;
   showToast(`已绘制 ${bboxes.length} 个目标框`);
 
   // 保存到历史记录
-  const tempCanvas = document.createElement('canvas');
-  tempCanvas.width = originalImage.width;
-  tempCanvas.height = originalImage.height;
-  const tCtx = tempCanvas.getContext('2d');
-  tCtx.drawImage(originalImage, 0, 0);
-  currentBboxes.forEach((box, i) => {
-    const color = colorFor(box.label || 'unknown');
-    const [bx1, by1, bx2, by2] = box.bbox_2d;
-    tCtx.fillStyle = color + '44';
-    tCtx.fillRect(bx1, by1, bx2 - bx1, by2 - by1);
-    tCtx.strokeStyle = color;
-    tCtx.lineWidth = 4;
-    tCtx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
-    const label = box.label || 'unknown';
-    tCtx.font = 'bold 18px sans-serif';
-    const tw = tCtx.measureText(label).width + 12;
-    tCtx.fillStyle = color;
-    tCtx.fillRect(bx1, by1 - 28, tw, 28);
-    tCtx.fillStyle = '#fff';
-    tCtx.fillText(label, bx1 + 6, by1 - 8);
-  });
   const target = targetInput.value.trim();
-  saveHistory(tempCanvas.toDataURL('image/jpeg', 0.7), target, currentBboxes);
+  saveHistory(renderAnnotatedDataUrl('image/jpeg', 0.7), target, currentBboxes);
 });
 </script>
 </body>
